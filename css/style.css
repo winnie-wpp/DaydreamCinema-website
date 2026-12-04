@@ -92,6 +92,10 @@ h2{font-size:clamp(1.8rem,3.5vw,2.6rem)}
 .item .art.photo{filter:none;overflow:hidden;background:#f3efe6;display:block;position:relative}
 .item .art.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6%;mix-blend-mode:multiply;transition:transform .6s}   /* multiply turns a white photo background into the cream */
 .item:hover .art.photo img{transform:scale(1.03)}
+/* shop items with a 3D model: the photo is a button that opens the viewer (js/cinema3d.js) */
+.item .art.view3d{width:100%;padding:0;border:0;font:inherit;cursor:pointer}
+.badge3d{position:absolute;left:.7rem;bottom:.7rem;font-size:.78rem;color:#000;background:#fffc;border:1px solid #0003;border-radius:2px;padding:.2rem .55rem;transition:background .2s,color .2s}
+.item .art.view3d:hover .badge3d,.item .art.view3d:focus-visible .badge3d{background:#000;color:#fff}
 .item .desc{color:var(--muted);font-size:.9rem;margin:.3rem 0 0}
 .item h3{font-size:1.35rem}
 .item .row{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem;color:var(--muted)}

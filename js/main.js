@@ -21,7 +21,7 @@ const FILMS = [
 const CELL_COUNT = 30;
 const CELLS = Array.from({length:CELL_COUNT}, (_, i) => ({label:`Screen ${String(i+1).padStart(2,"0")}`}));
 /* Shop items. Put product photos in assets/merch/ and add img:"assets/merch/file.webp" (optional desc:"one line").
-   Items without img show their emoji icon. */
+   Items without img show their emoji icon. Add model:"path/to/model.gltf" to make the photo open the 3D viewer. */
 const ITEMS = [
   {name:"Echo plush keychain", price:"$16", img:"assets/merch/web/echo-plushies.jpg", desc:"Waving Echo with a velvet cape, tiny satchel and a Daydream Cinema tag."},
   {name:"Echo tee", price:"$20", img:"assets/merch/web/echo-tshirt.png", desc:"Cream cotton. Small cinema logo on the front, Echo’s big western-space adventure on the back."},
@@ -30,7 +30,8 @@ const ITEMS = [
   {name:"Emotional blob pins", price:"$8", img:"assets/merch/web/blobs-pin.jpg", desc:"All six feelings in gold-edged enamel. Collect the whole audience."},
   {name:"Blob bandana", price:"$9", img:"assets/merch/web/blobs-badana.jpg", desc:"Hot-pink silky square with the six blobs swirling around the middle."},
   {name:"Popcorn & drink set", price:"$10", img:"assets/merch/web/daydream-popcorondrinks.jpg", desc:"A Daydream Cinema popcorn bucket and cup starring Echo, Mono and the blobs."},
-  {name:"Marquee light box", price:"$24", img:"assets/merch/web/daydream-lightbox.jpg", desc:"A little red marquee with glowing bulbs. Spell out your own Now Showing."}
+  {name:"Marquee light box", price:"$24", img:"assets/merch/web/daydream-lightbox.jpg", desc:"A little red marquee with glowing bulbs. Spell out your own Now Showing."},
+  {name:"Daydream backpack", price:"$34", img:"assets/merch/web/backpack.jpg", model:"assets/cinema3d/backpack/backpack.gltf", desc:"Washed denim blue with red piping, two blob patches and a stitched Daydream Cinema label."}
 ];
 const BLOBS = [
   {name:"Spark", feel:"Joy", line:"Zooms around the room whenever a scene lands just right.", img:"assets/characters/blob-spark-joy.webp"},
@@ -83,7 +84,9 @@ $("films").innerHTML = FILMS.map(f=>`
   <h3>${f.title}</h3><p class="meta">${f.meta}</p><p class="blurb">${f.blurb}</p>${timesHTML(f.title,f.times)}</article>`).join("");
 $("blobs").innerHTML = BLOBS.map(b=>`<article class="blob"><div class="pic"><img src="${b.img}" alt="${b.name}"></div><p class="feel">${b.feel}</p><h3>${b.name}</h3><p>${b.line}</p></article>`).join("");
 $("items").innerHTML = ITEMS.map(i=>`
-  <div class="item"><div class="art${i.img?" photo":""}">${i.img?`<img src="${i.img}" alt="${i.name}" loading="lazy">`:i.icon}</div><h3>${i.name}</h3>${i.desc?`<p class="desc">${i.desc}</p>`:""}
+  <div class="item">${i.model
+    ?`<button class="art photo view3d" type="button" data-model="${i.model}" data-name="${i.name}" aria-label="View the ${i.name} in 3D"><img src="${i.img}" alt="" loading="lazy"><span class="badge3d">View in 3D</span></button>`
+    :`<div class="art${i.img?" photo":""}">${i.img?`<img src="${i.img}" alt="${i.name}" loading="lazy">`:i.icon}</div>`}<h3>${i.name}</h3>${i.desc?`<p class="desc">${i.desc}</p>`:""}
   <div class="row"><span>${i.price}</span><button class="time add" type="button" data-name="${i.name}">Add to cart</button></div></div>`).join("");
 
 /* ===== wall ===== */
@@ -126,6 +129,8 @@ cells.forEach(c=>{ if(Math.random()<.35) c.classList.add("lit"); });
 let bag=0,tt;
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
 document.addEventListener("click",e=>{
+  const v3=e.target.closest(".view3d");
+  if(v3){ if(window.showModel3D) window.showModel3D({id:v3.dataset.model, name:v3.dataset.name, glb:v3.dataset.model}); return; }
   const add=e.target.closest(".add");
   if(add){bag++;$("bagCount").textContent=bag;toast(`Added ${add.dataset.name} to cart`);return}
   const b=e.target.closest(".times .time");
