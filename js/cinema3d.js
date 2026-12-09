@@ -14,7 +14,9 @@
        glb:   the textured model, exported from Substance 3D Painter as glTF (PBR Metal Roughness),
               either one .glb or a .gltf with its .bin and texture files next to it. */
 const CINEMA3D = {
-  pano: "assets/cinema3d/auditorium-360.jpg",
+  pano: "assets/cinema3d/auditorium-360-v2.jpg",
+  /* the first render is kept at assets/cinema3d/auditorium-360.jpg; to go back to it, point pano there and
+     use its boxes: seats [1775, 1085, 1985, 1250], projector [1640, 945, 1730, 1065], barrel [2465, 1155, 2578, 1265] */
   grey: null,   /* e.g. "assets/cinema3d/auditorium-360-grey.jpg" */
   /* lighting for the model viewer: Substance 3D Painter's default "Panorama" HDRI, cut to 1024x512 .hdr
      (the original is in Painter at Contents/Resources/starter_assets/environments/Exterior/Panorama.exr) */
@@ -23,24 +25,24 @@ const CINEMA3D = {
   exposure: 1,   /* brightness: 1 = Painter's 0 EV, raise it if the model looks dark */
   toneMapping: "linear",   /* "linear" like Painter's viewport, or "neutral" to soften bright highlights */
   size: [4096, 2048],
-  start: {x: 2200, y: 1050, fov: 75},   /* where the camera looks first, in pano pixels */
+  start: {x: 2200, y: 1050, fov: 35},   /* where the camera looks first, in pano pixels; fov = zoom (lower is closer, 30 to 85) */
   items: [
     {
       id: "seats",
       name: "Three-seat row",
-      box: [1775, 1085, 1985, 1250],   /* the red velvet row with the blanket, behind the reel table */
+      box: [1750, 985, 1960, 1140],   /* the red velvet row with the blanket, behind the reel table */
       glb: "assets/cinema3d/seats/seats.gltf"   /* converted from Painter's USD export */
     },
     {
       id: "projector",
       name: "Projector",
-      box: [1640, 945, 1730, 1065],
+      box: [1625, 855, 1705, 935],
       glb: "assets/cinema3d/projector/projector.gltf"   /* .gltf + its .bin (and any textures) in one folder works too */
     },
     {
       id: "barrel",
       name: "Barrel",
-      box: [2465, 1155, 2578, 1265],   /* the big sketched barrel at the front of the stage */
+      box: [2535, 1045, 2642, 1160],   /* the big sketched barrel at the front of the stage */
       glb: "assets/cinema3d/barrel/barrel.gltf"   /* converted from Painter's USD export */
     }
   ]
