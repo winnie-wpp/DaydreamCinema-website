@@ -138,8 +138,19 @@ document.addEventListener("click",e=>{
 });
 
 /* ===== routing ===== */
-const VIEWS=["home","now-showing","characters","worlds","cinema","store","wardrobe","trailer"];
+const VIEWS=["home","now-showing","characters","worlds","cinema","store","wardrobe","trailer","rnd"];
 const NAV_PARENT={wardrobe:"characters"};   /* sub-pages highlight their parent tab */
+const rndFrame=$("rndFrame");
+let rndResize;
+rndFrame.addEventListener("load",()=>{
+  rndResize?.disconnect();
+  const body=rndFrame.contentDocument?.body;
+  if(!rndFrame.hasAttribute("src")||!body)return;
+  const fit=()=>{rndFrame.style.height=body.scrollHeight+"px";};
+  rndResize=new ResizeObserver(fit);
+  rndResize.observe(body);
+  fit();
+});
 function route(){
   const [base,sub]=location.hash.slice(1).split("/");   /* e.g. #worlds/neon-rain opens one set */
   const v=VIEWS.includes(base)?base:"home";
@@ -148,6 +159,11 @@ function route(){
   const tab=NAV_PARENT[v]||v;
   document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v==="wardrobe") startWardrobe();
+  if(v==="rnd"&&!rndFrame.hasAttribute("src"))rndFrame.src=rndFrame.dataset.src;
+  if(v!=="rnd"&&rndFrame.hasAttribute("src")){
+    rndResize?.disconnect();
+    rndFrame.removeAttribute("src");
+  }
   if(window.worldsView){ setWorldsOffset(); worldsView(v==="worlds", sub); }
   if(window.trailerPause){ if(v==="trailer") trailerPlay(); else trailerPause(); }
   v==="now-showing"?hero.play().catch(()=>{}):hero.pause();

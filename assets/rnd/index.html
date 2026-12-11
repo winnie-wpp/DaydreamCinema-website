@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>360 Video Workflow with Firefly Graph</title>
+<meta name="claude:search" content="An exploded diagram of a 360 compositing pipeline in a black and white cinema style. One spirit's layers (blob render, guide, AI clip, soft mask, wrapped layer) are laid out as tilted sheets in a line, then all spirits are stacked by distance from the 360 camera, then the stack wraps into a sphere you can look around from inside. Like an exploded-view assembly drawing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE work explainer in the Daydream Cinema site's voice: quiet, black and white, the pictures carry it
+   IDEA an exploded-view assembly drawing: sheets tilted in a line, like layers pulled apart on a lightbox
+   PICTURE step 1 one spirit's five layers in a line; step 2 all spirits spaced by real distance on a metre ruler; steps 3-4 the sheet wraps into a dome
+   COLOUR #000 ground, #fff ink, #8c8c8c muted, #232323 rules, #0e0e0e cards (from the site)
+   TYPE Instrument Serif 400 headings + Geist
+   LAYOUT header, step pills, the stage full width, explanation under it; phone: diagrams scroll sideways, text stacks */
+:root{color-scheme:dark;--bg:#000;--fg:#fff;--muted:#8c8c8c;--line:#232323;--card:#0e0e0e;--sans:"Geist","Helvetica Neue",Arial,sans-serif;--serif:"Instrument Serif","Times New Roman",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.05;margin:0}
+.pad{padding:0 clamp(1rem,4vw,3rem)}
+.wrap{max-width:1500px;margin:0 auto}
+header{padding-top:clamp(1.6rem,4vw,3rem);padding-bottom:1.2rem}
+.kicker{color:var(--muted);font-size:.9rem;margin:0 0 .5rem}
+h1{font-size:clamp(2.6rem,6vw,4.6rem);letter-spacing:-.01em}
+.bar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;padding-block:1rem;border-bottom:1px solid var(--line)}
+.time{font:inherit;font-size:.9rem;color:var(--fg);background:transparent;border:1px solid #ffffff55;border-radius:2px;padding:.45rem .9rem;min-height:40px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.time:hover{border-color:var(--fg)}
+.time[aria-pressed=true]{background:var(--fg);color:#000;border-color:var(--fg)}
+.time:focus-visible{outline:1px solid var(--fg);outline-offset:3px}
+.bar .sp{margin-left:auto;color:var(--muted);font-size:.85rem}
+.stage{position:relative;margin-top:1.4rem}
+.view{display:none}.view.on{display:block}
+.scroll{overflow-x:auto;padding-bottom:.6rem}
+
+/* exploded line, fake 3D sheets */
+.line{position:relative;min-width:900px;height:430px}
+#line2{min-width:0;overflow:clip}
+.graph-workflow{position:absolute;top:378px;border:1px solid #ffffff55;border-top:0;padding:12px 8px 0;color:#cfcfcf;text-align:center;font-size:.88rem;line-height:1.3}
+.graph-workflow strong{color:var(--fg);font-weight:600}
+.sheet{position:absolute;top:70px;transform-origin:50% 50%;transform:perspective(1400px) rotateY(42deg);transition:transform .7s cubic-bezier(.3,.7,.2,1),left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1)}
+.sheet img,.sheet video{display:block;width:100%;height:auto;border:1px solid #ffffff40;background:var(--card);box-shadow:-18px 22px 40px #000c}
+#line2 .sheet{aspect-ratio:2;transform:none}
+#line2 .character-plane{aspect-ratio:16/9;outline:1px solid #fff}
+#line2 .sheet img{border:0;background:transparent;box-shadow:none}
+#line2 .character-plane img{position:absolute;max-width:none;filter:drop-shadow(0 10px 12px #0009)}
+#line2 .lab{text-align:left;width:auto;white-space:nowrap;transform:none}
+#line2 .lab b{font-size:1.5rem}
+.lab{position:absolute;top:322px;width:170px;transform:translateX(-50%);text-align:center}
+.lab b{display:block;font-family:var(--serif);font-weight:400;font-size:1.35rem;line-height:1.1}
+.lab span{display:block;color:var(--muted);font-size:.82rem;line-height:1.35;margin-top:.2rem}
+.num{position:absolute;top:24px;transform:translateX(-50%);width:26px;height:26px;border:1px solid #ffffff66;border-radius:50%;display:grid;place-items:center;font-size:.8rem;color:#cfcfcf}
+.axis{position:absolute;left:0;right:0;pointer-events:none}
+.axis svg{display:block;width:100%;height:100%;overflow:visible}
+.axis text{fill:var(--muted);font:12px var(--sans)}
+.picker{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:center}
+.picker .t{color:var(--muted);font-size:.85rem;margin-right:.4rem}
+.picker .time{font-size:.82rem;min-height:34px;padding:.25rem .7rem}
+
+#three{position:relative;height:min(68vh,620px);min-height:380px;background:radial-gradient(ellipse at 50% 35%,#1a1a1a,#000 70%);border:1px solid var(--line);overflow:hidden;touch-action:none}
+#three canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:14px;bottom:10px;font-size:.82rem;color:var(--muted);pointer-events:none}
+#zoom{position:absolute;right:12px;bottom:10px;display:flex;gap:.4rem}#zoom[hidden]{display:none}#zoom .time{width:40px;padding:0;background:#000a;font-size:1.1rem}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+
+@media(max-width:760px){.bar .sp{display:none}}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <p class="kicker">Daydream Cinema · 360 R&amp;D</p>
+  <h1>360 Video Workflow with Firefly Graph</h1>
+</div></header>
+
+<div class="pad"><div class="wrap">
+  <nav class="bar" aria-label="Steps">
+    <button class="time" data-s="0" aria-pressed="true">1 · From Blocking to AI Video</button>
+    <button class="time" data-s="1" aria-pressed="false">2 · Layer stack</button>
+    <button class="time" data-s="2" aria-pressed="false">3 · Wrap to sphere</button>
+    <button class="time" data-s="3" aria-pressed="false">4 · Look inside</button>
+    <span class="sp">← → to step</span>
+  </nav>
+
+  <div class="stage">
+    <div class="view on" id="v0">
+      <div class="picker" role="group" aria-label="Layer"><span class="t">Show</span></div>
+      <div class="scroll"><div class="line" id="line1"></div></div>
+    </div>
+    <div class="view" id="v1">
+      <div class="line" id="line2"></div>
+    </div>
+    <div class="view" id="v2">
+      <div id="three"><div id="loading">Loading the pano…</div><div id="hint">Drag to orbit</div><div id="zoom" hidden><button class="time" id="zin" aria-label="Zoom in">+</button><button class="time" id="zout" aria-label="Zoom out">−</button></div></div>
+    </div>
+  </div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btns=[...document.querySelectorAll('.bar .time')];
+const finalVideo='joy_echo_curious_mono_360_4k.mp4';
+const wrapLayers=[
+  {name:'Pano',file:'wrap/pano.jpg'},
+  {name:'Curious',file:'wrap/curious.png',bounds:[711,348,51,37]},
+  {name:'Joy',file:'wrap/joy.png',bounds:[604,372,53,32]},
+  {name:'Mono',file:'wrap/mono.png',bounds:[861,411,41,70]},
+  {name:'Echo',file:'wrap/echo.png',bounds:[582,387,92,135]}
+];
+let spirit='Echo',step=0;
+
+/* ---------- step 1: one spirit's sheets in a line ---------- */
+function drawLine1(){
+  const el=document.getElementById('line1'),W=el.clientWidth;
+  const echo=spirit==='Echo', folder='step1/', name=spirit.toLowerCase();
+  const S=[
+    {file:name+'-blockout.'+(echo?'png':'mp4'),t:'Blocking',d:echo?'Blender clay render':'Blender stand-in'},
+    {file:name+'-guide.'+(echo?'png':'mp4'),t:'Guide',d:echo?'Locked camera':'Follow camera'},
+    {file:name+'-seedance.mp4',t:'Seedance clip',d:'Graph output'},
+    {file:name+'-soft-mask.mp4',t:'Soft mask',d:'Isolates the character'},
+    {file:name+'-wrapped.jpg',t:'Wrapped layer',d:echo?'Yaw −34.5°, pitch 10°':'Yaw −40.4°, pitch 1.6° at frame 61',ar:2}
+  ];
+  const n=S.length,sw=Math.min(250,W/n*1.05),step=(W-sw)/(n-1);
+  el.innerHTML=S.map((s,i)=>{const x=i*step,cx=x+sw/2,h=sw/(s.ar||16/9);
+    return `<div class="num" style="left:${cx}px">${i+1}</div>
+    <div class="sheet" style="left:${x}px;width:${sw}px;top:${190-h/2}px;z-index:${10-i}">${s.file.endsWith('.mp4')
+      ? `<video src="${folder+s.file}" aria-label="${esc(spirit+' '+s.t)}" muted autoplay loop playsinline></video>`
+      : `<img src="${folder+s.file}" alt="${esc(spirit+' '+s.t)}">`}</div>
+    <div class="lab" style="left:${cx}px"><b>${s.t}</b><span>${esc(s.d)}</span></div>`}).join('')
+   +`<div class="axis" style="top:182px;height:16px;z-index:0"><svg><line x1="${sw/2}" x2="${W-sw/2}" y1="8" y2="8" stroke="#ffffff30" stroke-dasharray="3 5"/></svg></div>
+     <div class="graph-workflow" style="left:12px;width:${2*step+sw-24}px"><strong>Firefly Graph workflow</strong> · Blender blockout and guide → Seedance clip</div>`;
+}
+
+/* ---------- step 2: flat sheets in depth ---------- */
+function drawLine2(){
+  const el=document.getElementById('line2'),W=el.clientWidth;
+  const compact=W<680;
+  const width=Math.min(W*(compact?.46:.32),420);
+  const inset=Math.min(W*.035,24), rise=compact?52:59;
+  el.style.height=`${24+(wrapLayers.length-1)*rise+width*9/16+55}px`;
+  el.innerHTML=wrapLayers.map((layer,i)=>{
+    const left=inset+(W-width-2*inset)*(1-i/(wrapLayers.length-1));
+    const top=24+i*rise;
+    let imageStyle='';
+    if(layer.bounds){
+      const [x,y,w,h]=layer.bounds;
+      const scale=Math.min(width*.48/w,Math.min(145,width*.42)/h);
+      imageStyle=`width:${1600*scale}px;left:${width*.5-(x+w*.5)*scale}px;top:${width*9/32-(y+h*.5)*scale}px`;
+    }
+    return `<div class="sheet${layer.bounds?' character-plane':''}" style="left:${left}px;width:${width}px;top:${top}px;z-index:${i+1}">
+      <img src="${layer.file}" alt="${layer.name}" style="${imageStyle}">
+    </div>
+    <div class="lab" style="left:${left+width*.32}px;top:${top+width*9/16+9}px;z-index:6"><b>${layer.name}</b></div>`;
+  }).join('');
+}
+
+/* ---------- steps 3-4: three.js sphere ---------- */
+let three=null;
+function initThree(){
+  if(three)return three;
+  const box=document.getElementById('three');
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,0.01,100);
+  const C=new THREE.Vector3(0,1.6,0);cam.position.set(0.8,5.2,7.6);
+  const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.target.copy(C);ctl.enableDamping=true;ctl.minDistance=1.5;ctl.maxDistance=16;
+  const SW=6,SD=3,R0=2.5,NU=96,NV=48,cur={morph:0,inside:0,spread:0},target={inside:0},sheets=[];let mp=0,mdir=0,last=performance.now(),vid=null,vmesh=null;const WRAP=5,ORB=new THREE.Vector3(0.8,5.2,7.6),NEAR=new THREE.Vector3(0.45,3.3,4.3),UP1=new THREE.Vector3(0,1,0),cl=x=>Math.max(0,Math.min(1,x)),ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const pos=(u,v,i,o)=>{const R=R0-i*0.07,lon=(u-.5)*2*Math.PI,lat=(.5-v)*Math.PI,m=cur.morph;
+    const fx=(u-.5)*SW,fy=i*(0.004+0.3*cur.spread),fz=(v-.5)*SD,sx=R*Math.cos(lat)*Math.sin(lon),sy=C.y+R*Math.sin(lat),sz=-R*Math.cos(lat)*Math.cos(lon);
+    return o.set(fx+(sx-fx)*m,fy+(sy-fy)*m,fz+(sz-fz)*m)};
+  const L=new THREE.TextureLoader(),load=s=>new Promise((ok,no)=>L.load(s,ok,undefined,no));
+  function sheet(tex,i,opaque){
+    const g=new THREE.BufferGeometry(),n=(NU+1)*(NV+1),uv=new Float32Array(n*2),idx=[];
+    for(let j=0;j<=NV;j++)for(let k=0;k<=NU;k++){const a=j*(NU+1)+k;uv[a*2]=k/NU;uv[a*2+1]=1-j/NV}
+    for(let j=0;j<NV;j++)for(let k=0;k<NU;k++){const a=j*(NU+1)+k,b=a+NU+1;idx.push(a,b,a+1,a+1,b,b+1)}
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
+    const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tex,transparent:!opaque,depthWrite:opaque}));mesh.renderOrder=i;mesh.userData.i=i;scene.add(mesh);sheets.push(mesh);return mesh;
+  }
+  const t=new THREE.Vector3();
+  function layout(){sheets.forEach(s=>{const p=s.geometry.attributes.position,i=s.userData.i;
+    for(let j=0;j<=NV;j++)for(let k=0;k<=NU;k++){pos(k/NU,j/NV,i,t);p.setXYZ(j*(NU+1)+k,t.x,t.y,t.z)}p.needsUpdate=true;s.geometry.computeBoundingSphere()})}
+  let yaw=0,pitch=0,drag=null,saved=null,fovIn=72;const pts=new Map();let pinch0=null;
+  const zoomBy=f=>{fovIn=Math.max(12,Math.min(100,fovIn*f))};
+  const cv=renderer.domElement;
+  const pd=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+  cv.addEventListener('pointerdown',e=>{if(cur.inside>.5){pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
+    if(pts.size===2){drag=null;pinch0={d:pd(),f:fovIn}}else drag={x:e.clientX,y:e.clientY,yaw,pitch}}});
+  cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch0&&pts.size===2){fovIn=Math.max(12,Math.min(100,pinch0.f*pinch0.d/pd()));return}
+    if(drag){const k=.005*fovIn/72;yaw=drag.yaw-(e.clientX-drag.x)*k;pitch=Math.max(-1.4,Math.min(1.4,drag.pitch+(e.clientY-drag.y)*k))}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch0=null;if(!pts.size)drag=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{if(cur.inside>.5){e.preventDefault();zoomBy(Math.exp(e.deltaY*.0015))}},{passive:false});
+  document.getElementById('zin').addEventListener('click',()=>zoomBy(.8));
+  document.getElementById('zout').addEventListener('click',()=>zoomBy(1.25));
+  function resize(){const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const ro=new ResizeObserver(resize);ro.observe(box);
+  Promise.all(wrapLayers.map(layer=>load(layer.file))).then(textures=>{
+    document.getElementById('loading').remove();textures.forEach((texture,i)=>sheet(texture,i,i===0));
+    vid=document.createElement('video');Object.assign(vid,{src:finalVideo,muted:true,loop:true,playsInline:true,crossOrigin:'anonymous'});
+    const vt=new THREE.VideoTexture(vid);
+    vmesh=sheet(vt,wrapLayers.length,false);vmesh.material.opacity=0;vmesh.visible=false;layout();
+  }).catch(e=>{document.getElementById('loading').textContent='Could not load: '+e.message});
+  (function loop(){requestAnimationFrame(loop);
+    const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;let mv=false;
+    if(step===2&&sheets.length&&mdir&&mp<1){mp=Math.min(1,mp+dt/WRAP);cur.spread=1;cur.morph=ease(cl((mp-.12)/.8));mv=true;cam.position.lerpVectors(ORB,NEAR,ease(cl((mp-.3)/.7)));ctl.target.copy(C)}
+    for(const k in target){const d=target[k]-cur[k];if(Math.abs(d)>1e-4){cur[k]+=d*.05;mv=true}else cur[k]=target[k]}
+    if(vmesh){vmesh.visible=step===3&&cur.inside>.02;vmesh.material.opacity=Math.max(0,cur.inside*1.4-.4);if(vmesh.visible&&vid.paused)vid.play().catch(()=>{});if(!vmesh.visible&&!vid.paused)vid.pause()}
+    if(mv)layout();
+    if(cur.inside>.001){
+      if(!saved)saved={p:cam.position.clone(),t:ctl.target.clone()};
+      const e=cur.inside*cur.inside*(3-2*cur.inside),dir=new THREE.Vector3(Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),-Math.cos(pitch)*Math.cos(yaw));
+      cam.position.lerpVectors(saved.p,C,e);cam.fov=42+(fovIn-42)*e;cam.updateProjectionMatrix();cam.lookAt(new THREE.Vector3().lerpVectors(saved.t,C.clone().add(dir),e));
+    }else{if(saved){cam.position.copy(saved.p);ctl.target.copy(saved.t);cam.fov=42;cam.updateProjectionMatrix();saved=null}ctl.update()}
+    renderer.render(scene,cam)})();
+  three={set(s){
+    if(s===2){mp=0;cur.morph=0;cur.spread=1;mdir=1;cam.up.copy(UP1);cam.position.copy(ORB);ctl.target.copy(C);if(sheets.length)layout()}
+    else if(mp<1){mp=1;cur.morph=1;cur.spread=0;cam.up.copy(UP1);cam.position.copy(NEAR);ctl.target.copy(C);layout()}target.inside=s===3?1:0;ctl.enabled=s!==3;
+    if(s===3){yaw=-34.5*Math.PI/180;pitch=-8*Math.PI/180}
+    document.getElementById('hint').textContent=s===3?'Final 4K video · drag to look · scroll or pinch to zoom':'Drag to orbit · scroll to zoom';document.getElementById('zoom').hidden=s!==3;if(s===3)fovIn=72;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){mp=1;cur.morph=1;cur.spread=0;cur.inside=target.inside;layout()}
+  }};
+  return three;
+}
+
+function go(s){
+  step=s;btns.forEach((b,n)=>b.setAttribute('aria-pressed',n===s));
+  document.getElementById('v0').classList.toggle('on',s===0);
+  document.getElementById('v1').classList.toggle('on',s===1);
+  document.getElementById('v2').classList.toggle('on',s>=2);
+  if(s===0)drawLine1();if(s===1)drawLine2();
+  if(s>=2)initThree().set(s);
+}
+btns.forEach((b,n)=>b.addEventListener('click',()=>go(n)));
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&step<3)go(step+1);if(e.key==='ArrowLeft'&&step>0)go(step-1)});
+
+  const pk=document.querySelector('.picker');
+  [['Echo','Character · Echo'],['Joy','Blob · Joy']].forEach(([k,lab])=>{const b=document.createElement('button');b.className='time';b.type='button';b.textContent=lab;b.setAttribute('aria-pressed',k===spirit);
+    b.addEventListener('click',()=>{spirit=k;pk.querySelectorAll('.time').forEach(x=>x.setAttribute('aria-pressed',x===b));drawLine1()});pk.appendChild(b)});
+  go(0);
+  const ro=new ResizeObserver(()=>{if(step===0)drawLine1();if(step===1)drawLine2()});ro.observe(document.querySelector('.stage'));
+}
+</script>
+</body>
+</html>
